@@ -10,6 +10,7 @@ import {
   UserModuleProgress,
   UserQuizAttempt,
   ExperienceLevel,
+  ADMIN_EMAIL,
 } from './types';
 import {
   INITIAL_TRACKS,
@@ -28,6 +29,7 @@ const STORAGE_KEYS = {
   QUESTIONS: 'learnadaptive_questions',
   PROGRESS: 'learnadaptive_progress',
   ATTEMPTS: 'learnadaptive_attempts',
+  PASSWORDS: 'learnadaptive_passwords',
 };
 
 const DEFAULT_DEMO_USER: Profile = {
@@ -36,6 +38,7 @@ const DEFAULT_DEMO_USER: Profile = {
   full_name: 'Alex Rivera',
   avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
   experience_level: null, // Starts null to trigger onboarding or can be set
+  role: 'learner',
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
 };
@@ -59,6 +62,63 @@ export class LearnStore {
     } catch (e) {
       console.error('Storage error:', e);
     }
+  }
+
+  // Admin & Auth Methods
+  static isAdmin(userOrEmail?: Profile | null | string): boolean {
+    if (!userOrEmail) {
+      const current = this.getProfile();
+      return current?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase() || current?.role === 'admin';
+    }
+    if (typeof userOrEmail === 'string') {
+      return userOrEmail.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    }
+    return userOrEmail.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase() || userOrEmail.role === 'admin';
+  }
+
+  static loginAsAdmin(): Profile {
+    const adminProfile: Profile = {
+      id: 'usr-admin-001',
+      email: ADMIN_EMAIL,
+      full_name: 'Admin Instructor',
+      avatar_url: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
+      experience_level: 'advanced',
+      role: 'admin',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    this.set(STORAGE_KEYS.PROFILE, adminProfile);
+    return adminProfile;
+  }
+
+  static loginWithEmail(email: string, fullName?: string): Profile {
+    const isUserAdmin = this.isAdmin(email);
+    const existing = this.getProfile();
+    const updated: Profile = {
+      id: existing.email === email ? existing.id : 'usr-' + Date.now(),
+      email: email.trim().toLowerCase(),
+      full_name: fullName || (isUserAdmin ? 'Admin Instructor' : email.split('@')[0]),
+      avatar_url: isUserAdmin 
+        ? 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'
+        : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      experience_level: existing.email === email ? existing.experience_level : (isUserAdmin ? 'advanced' : null),
+      role: isUserAdmin ? 'admin' : 'learner',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    this.set(STORAGE_KEYS.PROFILE, updated);
+    return updated;
+  }
+
+  static resetPassword(email: string, newPassword?: string): { success: boolean; message: string } {
+    const cleanEmail = email.trim().toLowerCase();
+    const passwords = this.get<Record<string, string>>(STORAGE_KEYS.PASSWORDS, {});
+    passwords[cleanEmail] = newPassword || 'reset_' + Math.random().toString(36).substring(2, 8);
+    this.set(STORAGE_KEYS.PASSWORDS, passwords);
+    return {
+      success: true,
+      message: `Password reset successfully initiated for ${cleanEmail}. You can now sign in with your updated credentials.`,
+    };
   }
 
   // Profile Methods

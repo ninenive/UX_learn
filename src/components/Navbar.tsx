@@ -109,6 +109,11 @@ export default function Navbar() {
               >
                 <Sparkles className="w-4 h-4 text-cyan-400" />
                 <span>AI Ingestion Studio</span>
+                {LearnStore.isAdmin(profile) && (
+                  <span className="text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    Admin
+                  </span>
+                )}
               </Link>
             </div>
           </div>

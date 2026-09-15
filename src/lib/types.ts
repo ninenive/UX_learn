@@ -6,12 +6,15 @@ export type TriggerType = 'timestamp_seconds' | 'page_number' | 'end_of_lesson';
 
 export type ModuleProgressStatus = 'not_started' | 'in_progress' | 'completed' | 'needs_review';
 
+export const ADMIN_EMAIL = 'and.dpsh@gmail.com';
+
 export interface Profile {
   id: string;
   email: string;
   full_name?: string | null;
   avatar_url?: string | null;
   experience_level?: ExperienceLevel | null;
+  role?: 'admin' | 'learner';
   created_at: string;
   updated_at: string;
 }
