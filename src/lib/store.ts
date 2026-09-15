@@ -93,14 +93,16 @@ export class LearnStore {
   }
 
   // OTP Authentication Management
-  static sendOtp(email: string): { success: boolean; message: string; otp?: string } {
+  static sendOtp(email: string): { success: boolean; message: string; otp?: string; isNewUser?: boolean } {
     const clean = email.trim().toLowerCase();
-    if (!this.isEmailRegistered(clean)) {
+    if (!clean || !clean.includes('@')) {
       return {
         success: false,
-        message: 'No account found with this email. Please switch to Create Account to sign up with Google.',
+        message: 'Please enter a valid email address.',
       };
     }
+
+    const isNew = !this.isEmailRegistered(clean);
 
     // Generate 6-digit numeric OTP code
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -115,10 +117,11 @@ export class LearnStore {
       success: true,
       message: `A 6-digit verification code has been sent to ${clean}.`,
       otp: generatedOtp,
+      isNewUser: isNew,
     };
   }
 
-  static verifyOtp(email: string, code: string): { success: boolean; message: string; profile?: Profile } {
+  static verifyOtp(email: string, code: string, fullName?: string): { success: boolean; message: string; profile?: Profile } {
     const clean = email.trim().toLowerCase();
     const entered = code.trim();
     const otps = this.get<Record<string, { code: string; timestamp: number }>>(STORAGE_KEYS.ACTIVE_OTPS, {});
@@ -138,8 +141,11 @@ export class LearnStore {
     delete otps[clean];
     this.set(STORAGE_KEYS.ACTIVE_OTPS, otps);
 
-    // Perform login
-    const profile = this.loginWithEmail(clean);
+    // Ensure email is registered
+    this.registerEmail(clean);
+
+    // Perform login with optional name
+    const profile = this.loginWithEmail(clean, fullName);
     return {
       success: true,
       message: 'Authentication successful.',
