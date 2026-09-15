@@ -1,0 +1,192 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { LearnStore } from '@/lib/store';
+import { Profile, ExperienceLevel } from '@/lib/types';
+import { 
+  Sparkles, 
+  GraduationCap, 
+  LayoutDashboard, 
+  Settings, 
+  Award, 
+  Flame, 
+  BookOpen,
+  ChevronDown,
+  Layers
+} from 'lucide-react';
+
+export default function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [stats, setStats] = useState({ completed: 0, total: 6, avgScore: 0 });
+  const [showLevelMenu, setShowLevelMenu] = useState(false);
+
+  const refreshData = () => {
+    const p = LearnStore.getProfile();
+    setProfile(p);
+    const progressList = LearnStore.getAllProgress();
+    const completedList = progressList.filter((pr) => pr.status === 'completed' && pr.score >= 80);
+    const avg = completedList.length > 0 
+      ? Math.round(completedList.reduce((acc, curr) => acc + curr.score, 0) / completedList.length) 
+      : 0;
+    setStats({
+      completed: completedList.length,
+      total: 6,
+      avgScore: avg,
+    });
+  };
+
+  useEffect(() => {
+    refreshData();
+    window.addEventListener('learnadaptive_storage_updated', refreshData);
+    return () => window.removeEventListener('learnadaptive_storage_updated', refreshData);
+  }, []);
+
+  const handleLevelChange = (newLevel: ExperienceLevel) => {
+    LearnStore.updateProfile({ experience_level: newLevel });
+    setShowLevelMenu(false);
+  };
+
+  const getLevelBadgeColor = (lvl?: ExperienceLevel | null) => {
+    switch (lvl) {
+      case 'beginner':
+        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+      case 'intermediate':
+        return 'bg-blue-500/10 text-blue-400 border-blue-500/30';
+      case 'advanced':
+        return 'bg-purple-500/10 text-purple-400 border-purple-500/30';
+      default:
+        return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+    }
+  };
+
+  return (
+    <nav className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#090b14]/80 backdrop-blur-xl">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          
+          {/* Logo & Brand */}
+          <div className="flex items-center space-x-6">
+            <Link href="/" className="flex items-center space-x-3 group">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-primary-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-300">
+                <GraduationCap className="w-5 h-5 text-white" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-heading font-bold text-lg text-white tracking-tight flex items-center gap-1.5">
+                  LearnAdaptive
+                  <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    2.5 AI
+                  </span>
+                </span>
+                <span className="text-[11px] text-slate-400 -mt-0.5">Multimodal Competency Platform</span>
+              </div>
+            </Link>
+
+            {/* Main Nav Links */}
+            <div className="hidden md:flex items-center space-x-1 pl-4 border-l border-white/10">
+              <Link
+                href="/dashboard"
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center space-x-2 ${
+                  pathname === '/dashboard'
+                    ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Curriculum</span>
+              </Link>
+
+              <Link
+                href="/admin"
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center space-x-2 ${
+                  pathname === '/admin'
+                    ? 'bg-cyan-600/20 text-cyan-300 border border-cyan-500/30 shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 text-cyan-400" />
+                <span>AI Ingestion Studio</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Side: Level Picker, Stats & Profile */}
+          <div className="flex items-center space-x-3 sm:space-x-4">
+            
+            {/* Quick Level Switcher */}
+            <div className="relative">
+              <button
+                onClick={() => setShowLevelMenu(!showLevelMenu)}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold uppercase tracking-wider transition ${getLevelBadgeColor(
+                  profile?.experience_level
+                )}`}
+              >
+                <span>{profile?.experience_level || 'Set Level'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              </button>
+
+              {showLevelMenu && (
+                <div className="absolute right-0 mt-2 w-48 rounded-xl bg-[#111425] border border-white/10 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-white/5">
+                    Experience Tier
+                  </div>
+                  {(['beginner', 'intermediate', 'advanced'] as ExperienceLevel[]).map((lvl) => (
+                    <button
+                      key={lvl}
+                      onClick={() => handleLevelChange(lvl)}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs capitalize flex items-center justify-between transition ${
+                        profile?.experience_level === lvl
+                          ? 'bg-indigo-600/20 text-indigo-300 font-bold'
+                          : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <span>{lvl}</span>
+                      {profile?.experience_level === lvl && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Quick Stats Pill */}
+            <div className="hidden lg:flex items-center space-x-3 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300">
+              <div className="flex items-center space-x-1 text-amber-400">
+                <Flame className="w-3.5 h-3.5" />
+                <span className="font-bold">{stats.completed}</span>
+                <span className="text-slate-400">Passed</span>
+              </div>
+              <div className="w-px h-3.5 bg-white/10" />
+              <div className="flex items-center space-x-1 text-cyan-400">
+                <Award className="w-3.5 h-3.5" />
+                <span className="font-bold">{stats.avgScore}%</span>
+                <span className="text-slate-400">Mastery</span>
+              </div>
+            </div>
+
+            {/* Profile Avatar */}
+            <Link
+              href="/onboarding"
+              className="flex items-center space-x-2 p-1 rounded-full hover:ring-2 hover:ring-indigo-500/40 transition"
+              title="Change settings / onboarding"
+            >
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold border border-white/20 overflow-hidden">
+                {profile?.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  profile?.full_name?.charAt(0) || 'U'
+                )}
+              </div>
+            </Link>
+
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
