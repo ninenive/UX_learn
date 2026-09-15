@@ -73,18 +73,43 @@ export default function AuthScreen() {
     }
 
     const res = LearnStore.sendOtp(cleanEmail);
-    setLoading(false);
 
-    if (res.success) {
-      setStep('verify');
-      setResendCooldown(30);
-      setInfoMsg(
-        res.otp 
-          ? `Verification code sent to ${cleanEmail} (Test Code: ${res.otp})` 
-          : `Verification code sent to ${cleanEmail}`
-      );
-    } else {
-      setErrorMsg(res.message);
+    // Trigger email API route
+    try {
+      const apiResponse = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleanEmail,
+          otp: res.otp,
+          isNewUser: !isRegistered,
+        }),
+      });
+      const data = await apiResponse.json();
+      setLoading(false);
+
+      if (res.success) {
+        setStep('verify');
+        setResendCooldown(30);
+        if (data.method === 'resend' || data.method === 'smtp') {
+          setInfoMsg(`Verification code emailed to ${cleanEmail}. Check your inbox!`);
+        } else {
+          setInfoMsg(
+            res.otp 
+              ? `Verification code generated for ${cleanEmail} (Test Code: ${res.otp})` 
+              : `Verification code sent to ${cleanEmail}`
+          );
+        }
+      } else {
+        setErrorMsg(res.message);
+      }
+    } catch {
+      setLoading(false);
+      if (res.success) {
+        setStep('verify');
+        setResendCooldown(30);
+        setInfoMsg(`Verification code generated for ${cleanEmail} (Test Code: ${res.otp})`);
+      }
     }
   };
 
@@ -141,14 +166,32 @@ export default function AuthScreen() {
     }
   };
 
-  const handleResendOtp = () => {
+  const handleResendOtp = async () => {
     if (resendCooldown > 0) return;
     setErrorMsg(null);
     const cleanEmail = email.trim().toLowerCase();
     const res = LearnStore.sendOtp(cleanEmail);
     if (res.success) {
       setResendCooldown(30);
-      setInfoMsg(res.otp ? `New code sent: ${res.otp}` : `New code sent to ${cleanEmail}`);
+      try {
+        const apiResponse = await fetch('/api/auth/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: cleanEmail,
+            otp: res.otp,
+            isNewUser,
+          }),
+        });
+        const data = await apiResponse.json();
+        if (data.method === 'resend' || data.method === 'smtp') {
+          setInfoMsg(`New code emailed to ${cleanEmail}. Check your inbox!`);
+        } else {
+          setInfoMsg(res.otp ? `New code generated: ${res.otp}` : `New code sent to ${cleanEmail}`);
+        }
+      } catch {
+        setInfoMsg(res.otp ? `New code generated: ${res.otp}` : `New code sent to ${cleanEmail}`);
+      }
     } else {
       setErrorMsg(res.message);
     }
