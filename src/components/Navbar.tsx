@@ -102,8 +102,8 @@ export default function Navbar() {
     }
   };
 
-  // Hide header completely on login page for clean distraction-free auth
-  if (pathname === '/login') {
+  // Hide header completely on root default landing page and login page
+  if (pathname === '/' || pathname === '/login') {
     return null;
   }
 
@@ -116,7 +116,7 @@ export default function Navbar() {
           
           {/* Logo & Brand */}
           <div className="flex items-center space-x-6">
-            <Link href="/" className="flex items-center space-x-3 group">
+            <Link href="/dashboard" className="flex items-center space-x-3 group">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-primary-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-300">
                 <GraduationCap className="w-5 h-5 text-white" />
               </div>

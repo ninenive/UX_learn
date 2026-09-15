@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation';
 export default function Footer() {
   const pathname = usePathname();
 
-  // Hide footer on login page
-  if (pathname === '/login') {
+  // Hide footer on root default page and login page
+  if (pathname === '/' || pathname === '/login') {
     return null;
   }
 

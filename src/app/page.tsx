@@ -1,151 +1,361 @@
-import Link from 'next/link';
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+import { LearnStore } from '@/lib/store';
 import { 
-  Sparkles, 
   GraduationCap, 
-  Play, 
-  FileText, 
+  Mail, 
+  KeyRound, 
   CheckCircle2, 
-  Lock, 
-  Award, 
-  Zap, 
-  ArrowRight, 
-  BrainCircuit, 
-  ShieldCheck, 
-  Layers
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 
 export default function HomePage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'create' | 'login'>('create');
+  
+  // Create Account State
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  // Log In (Email + OTP) State
+  const [email, setEmail] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  // Cooldown countdown timer
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (resendCooldown > 0) {
+      interval = setInterval(() => {
+        setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [resendCooldown]);
+
+  // Flow 1: Create Account with Google
+  const handleGoogleSignUp = async () => {
+    setGoogleLoading(true);
+    setErrorMsg(null);
+
+    const supabase = createClient();
+    if (supabase) {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        setGoogleLoading(false);
+      }
+    } else {
+      const randomDemoEmail = `user_${Math.floor(1000 + Math.random() * 9000)}@learnadaptive.dev`;
+      LearnStore.registerEmail(randomDemoEmail);
+      LearnStore.loginWithEmail(randomDemoEmail, 'New Learner');
+      router.push('/onboarding');
+    }
+  };
+
+  // Flow 2: Step 1 - Send OTP to registered email
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setLoading(true);
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    // Check if email is registered
+    const isRegistered = LearnStore.isEmailRegistered(cleanEmail);
+    if (!isRegistered) {
+      setLoading(false);
+      setErrorMsg('No account found with this email. Switch to Create Account to sign up.');
+      return;
+    }
+
+    const supabase = createClient();
+    if (supabase) {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        console.warn('Supabase OTP notice:', error.message);
+      }
+    }
+
+    const res = LearnStore.sendOtp(cleanEmail);
+    setLoading(false);
+
+    if (res.success) {
+      setOtpSent(true);
+      setResendCooldown(30);
+      setInfoMsg(res.otp ? `Code sent to ${cleanEmail} (Test Code: ${res.otp})` : `Code sent to ${cleanEmail}`);
+    } else {
+      setErrorMsg(res.message);
+    }
+  };
+
+  // Flow 2: Step 2 - Verify OTP & Sign In
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpCode || otpCode.length < 6) {
+      setErrorMsg('Enter the 6-digit verification code.');
+      return;
+    }
+
+    setErrorMsg(null);
+    setLoading(true);
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    const supabase = createClient();
+    if (supabase) {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token: otpCode,
+        type: 'email',
+      });
+      if (!error && data?.user) {
+        LearnStore.loginWithEmail(cleanEmail);
+        router.push(LearnStore.isAdmin(cleanEmail) ? '/admin' : '/dashboard');
+        return;
+      }
+    }
+
+    const verification = LearnStore.verifyOtp(cleanEmail, otpCode);
+    setLoading(false);
+
+    if (verification.success && verification.profile) {
+      if (LearnStore.isAdmin(verification.profile)) {
+        router.push('/admin');
+      } else {
+        router.push(verification.profile.experience_level ? '/dashboard' : '/onboarding');
+      }
+    } else {
+      setErrorMsg(verification.message);
+    }
+  };
+
+  const handleResendOtp = () => {
+    if (resendCooldown > 0) return;
+    setErrorMsg(null);
+    const cleanEmail = email.trim().toLowerCase();
+    const res = LearnStore.sendOtp(cleanEmail);
+    if (res.success) {
+      setResendCooldown(30);
+      setInfoMsg(res.otp ? `New code sent: ${res.otp}` : `New code sent.`);
+    }
+  };
+
   return (
-    <div className="space-y-20 py-8">
-      
-      {/* HERO SECTION */}
-      <section className="relative text-center max-w-4xl mx-auto space-y-6 pt-8">
+    <div className="min-h-[85vh] flex items-center justify-center py-8 px-4 bg-[#0A0A0A]">
+      <div className="max-w-sm w-full p-8 rounded-2xl bg-[#141414] border border-[#262626] space-y-6 text-[#F2F2F2]">
         
-        {/* Ambient Top Glow */}
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none -z-10" />
-
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-indigo-300">
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Multimodal Ingestion & Adaptive Competency Gating</span>
+        {/* Brand Header */}
+        <div className="text-center space-y-2">
+          <div className="w-12 h-12 rounded-xl bg-[#1F1F1F] border border-[#333333] mx-auto flex items-center justify-center text-[#F2F2F2]">
+            <GraduationCap className="w-6 h-6 stroke-[1.75]" />
+          </div>
+          <h1 className="text-xl font-bold tracking-tight text-[#F2F2F2]">LearnYouX</h1>
         </div>
 
-        <h1 className="text-4xl sm:text-6xl font-extrabold font-heading text-white tracking-tight leading-[1.1]">
-          Learn Faster with <br />
-          <span className="text-gradient">AI-Synchronized Checkpoints</span>
-        </h1>
-
-        <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-          Ingest video streams, presentation decks, and technical textbooks. Experience active video pauses, real-time micro-assessments powered by Gemini 2.5 Flash, and an enforced <span className="text-emerald-400 font-semibold">80% mastery gate</span>.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <Link
-            href="/onboarding"
-            className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-primary-500 to-cyan-500 hover:opacity-95 text-white font-bold text-sm shadow-xl shadow-indigo-500/25 flex items-center justify-center gap-2 transition transform hover:scale-105 active:scale-95"
+        {/* Tab Selector */}
+        <div className="flex rounded-xl bg-[#0A0A0A] p-1 border border-[#262626]">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('create');
+              setErrorMsg(null);
+              setInfoMsg(null);
+            }}
+            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition ${
+              activeTab === 'create'
+                ? 'bg-[#E8B923] text-[#0A0A0A]'
+                : 'text-[#8A8A8A] hover:text-[#C4C4C4]'
+            }`}
           >
-            <span>Start Adaptive Learning</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+            Create Account
+          </button>
 
-          <Link
-            href="/dashboard"
-            className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-sm transition flex items-center justify-center gap-2"
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('login');
+              setErrorMsg(null);
+              setInfoMsg(null);
+            }}
+            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition ${
+              activeTab === 'login'
+                ? 'bg-[#E8B923] text-[#0A0A0A]'
+                : 'text-[#8A8A8A] hover:text-[#C4C4C4]'
+            }`}
           >
-            <span>Explore Curriculum Tracks</span>
-          </Link>
+            Log In
+          </button>
         </div>
 
-        {/* Feature Pill Row */}
-        <div className="pt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400 font-medium">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>80% Mastery Gating</span>
+        {/* Inline Feedback Alerts */}
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-[#221515] border border-[#442222] text-[#E08080] text-xs flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span className="leading-snug">{errorMsg}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <BrainCircuit className="w-4 h-4 text-cyan-400" />
-            <span>Gemini 2.5 Flash Structured JSON</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-amber-400" />
-            <span>100% Free-Tier Architecture</span>
-          </div>
-        </div>
-      </section>
+        )}
 
-      {/* CORE 3-PILLAR CARDS */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        {/* Card 1 */}
-        <div className="glass-card p-6 sm:p-8 rounded-3xl border border-white/10 space-y-4 relative overflow-hidden group">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
-            <Play className="w-6 h-6" />
+        {infoMsg && (
+          <div className="p-3 rounded-lg bg-[#1A1E14] border border-[#2E3B20] text-[#A8D880] text-xs flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <span className="leading-snug">{infoMsg}</span>
           </div>
-          <h3 className="text-lg font-bold text-white tracking-tight">Synchronized Telemetry</h3>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            Video playback and document readers pause automatically at high-cognitive moments, prompting quick 4-option check-ins without losing context.
-          </p>
-        </div>
+        )}
 
-        {/* Card 2 */}
-        <div className="glass-card p-6 sm:p-8 rounded-3xl border border-white/10 space-y-4 relative overflow-hidden group">
-          <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <h3 className="text-lg font-bold text-white tracking-tight">Gemini 2.5 Flash Generation</h3>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            Instant psychometric quiz generation from raw transcripts and PDFs with deterministic schema enforcement and tailored distractors.
-          </p>
-        </div>
-
-        {/* Card 3 */}
-        <div className="glass-card p-6 sm:p-8 rounded-3xl border border-white/10 space-y-4 relative overflow-hidden group">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
-            <Award className="w-6 h-6" />
-          </div>
-          <h3 className="text-lg font-bold text-white tracking-tight">Strict Competency Gating</h3>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            Subsequent lessons and advanced modules stay locked until you achieve $\ge 80\%$ on first-attempt assessments, guaranteeing true retention.
-          </p>
-        </div>
-
-      </section>
-
-      {/* ADAPTIVE ARCHITECTURE PREVIEW */}
-      <section className="glass-panel p-8 sm:p-12 rounded-3xl border border-white/15 relative overflow-hidden">
-        <div className="max-w-3xl space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-xs font-bold text-indigo-300 uppercase tracking-wider">
-            Curriculum Structure
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Tracks, Sub-Groups & Adaptive Difficulty Tiers
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Whether you are on the <strong>Beginner</strong>, <strong>Intermediate</strong>, or <strong>Advanced</strong> track, LearnYouX filters modules tailored to your level while maintaining progressive unlock chains.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-1">
-              <span className="text-xs font-bold text-indigo-400">Full-Stack & React 19</span>
-              <p className="text-[11px] text-slate-400">Server Components, Suspense Streaming, Optimistic UI & Supabase RLS.</p>
-            </div>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-1">
-              <span className="text-xs font-bold text-cyan-400">Multimodal UX & AI</span>
-              <p className="text-[11px] text-slate-400">Interactive Glassmorphic Systems, Gemini JSON Schemas & Telemetry.</p>
-            </div>
-          </div>
-
-          <div className="pt-4">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-lg shadow-indigo-600/30"
+        {/* Flow 1: Create Account */}
+        {activeTab === 'create' && (
+          <div className="space-y-4 pt-1">
+            <button
+              type="button"
+              onClick={handleGoogleSignUp}
+              disabled={googleLoading}
+              className="w-full py-3 px-4 rounded-xl bg-[#E8B923] hover:bg-[#D4A71B] text-[#0A0A0A] font-bold text-xs transition flex items-center justify-center gap-2.5 disabled:opacity-50"
             >
-              <span>Explore Active Curricula</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+              {googleLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[#0A0A0A]" />
+              ) : (
+                <svg className="w-4 h-4" viewBox="0 0 24 24">
+                  <path
+                    fill="#0A0A0A"
+                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                  />
+                  <path
+                    fill="#0A0A0A"
+                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  />
+                  <path
+                    fill="#0A0A0A"
+                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                  />
+                  <path
+                    fill="#0A0A0A"
+                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                  />
+                </svg>
+              )}
+              <span>Sign up with Google</span>
+            </button>
           </div>
-        </div>
-      </section>
+        )}
 
+        {/* Flow 2: Log In */}
+        {activeTab === 'login' && (
+          <div className="space-y-4 pt-1">
+            {!otpSent ? (
+              <form onSubmit={handleSendOtp} className="space-y-4">
+                <div>
+                  <label className="block text-xs text-[#C4C4C4] mb-1.5 font-medium">
+                    Registered Email
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#8A8A8A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@domain.com"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#0A0A0A] border border-[#2B2B2B] text-xs text-[#F2F2F2] placeholder-[#8A8A8A] focus:border-[#E8B923] focus:ring-1 focus:ring-[#E8B923] outline-none"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading || !email}
+                  className="w-full py-2.5 rounded-xl bg-[#E8B923] hover:bg-[#D4A71B] text-[#0A0A0A] font-bold text-xs transition flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin text-[#0A0A0A]" /> : null}
+                  <span>Send OTP</span>
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#8A8A8A]">Sent to: {email}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(false);
+                      setOtpCode('');
+                      setErrorMsg(null);
+                      setInfoMsg(null);
+                    }}
+                    className="text-[#E8B923] hover:underline"
+                  >
+                    Change
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-[#C4C4C4] mb-1.5 font-medium">
+                    6-Digit Verification Code
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-[#8A8A8A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      maxLength={6}
+                      required
+                      autoFocus
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="123456"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#0A0A0A] border border-[#2B2B2B] text-center font-mono text-sm tracking-widest text-[#F2F2F2] placeholder-[#8A8A8A] focus:border-[#E8B923] focus:ring-1 focus:ring-[#E8B923] outline-none"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading || otpCode.length < 6}
+                  className="w-full py-2.5 rounded-xl bg-[#E8B923] hover:bg-[#D4A71B] text-[#0A0A0A] font-bold text-xs transition flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin text-[#0A0A0A]" /> : null}
+                  <span>Verify & Sign In</span>
+                </button>
+
+                <div className="text-center pt-1">
+                  <button
+                    type="button"
+                    disabled={resendCooldown > 0}
+                    onClick={handleResendOtp}
+                    className="text-xs text-[#8A8A8A] hover:text-[#F2F2F2] disabled:text-[#4A4A4A] transition"
+                  >
+                    {resendCooldown > 0 ? (
+                      <span>Resend OTP in <span className="text-[#E8B923] font-mono">{resendCooldown}s</span></span>
+                    ) : (
+                      'Resend OTP'
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+
+      </div>
     </div>
   );
 }
