@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Outfit } from 'next/font/google';
 import '@/styles/globals.css';
 import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -31,15 +32,7 @@ export default function RootLayout({
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {children}
         </main>
-        <footer className="border-t border-white/5 py-8 text-center text-xs text-slate-500">
-          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center space-x-2">
-              <span className="font-bold text-slate-400">LearnYouX</span>
-              <span>— Zero-Cost Multimodal Intelligence Platform</span>
-            </div>
-            <div>Powered by Next.js 15, Supabase & Google AI Studio (Gemini 2.5 Flash)</div>
-          </div>
-        </footer>
+        <Footer />
       </body>
     </html>
   );
