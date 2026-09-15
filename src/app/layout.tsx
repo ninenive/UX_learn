@@ -14,7 +14,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: 'LearnAdaptive | Adaptive Multimodal Learning & Assessment Platform',
+  title: 'LearnYouX | Adaptive Multimodal Learning & Assessment Platform',
   description:
     'Ingest unstructured multimodal materials, generate Gemini 2.5 Flash checkpoint micro-quizzes, and master competency-gated curricula with an 80% passing threshold.',
 };
@@ -34,7 +34,7 @@ export default function RootLayout({
         <footer className="border-t border-white/5 py-8 text-center text-xs text-slate-500">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center space-x-2">
-              <span className="font-bold text-slate-400">LearnAdaptive</span>
+              <span className="font-bold text-slate-400">LearnYouX</span>
               <span>— Zero-Cost Multimodal Intelligence Platform</span>
             </div>
             <div>Powered by Next.js 15, Supabase & Google AI Studio (Gemini 2.5 Flash)</div>

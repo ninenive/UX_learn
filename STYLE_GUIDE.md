@@ -1,4 +1,4 @@
-# Design Guidelines — LearnAdaptive Style Guide
+# Design Guidelines — LearnYouX Style Guide
 
 ## 1. Color Palette
 - **Base:** Authentic greyscale — true neutrals (not blue-tinted or warm-tinted greys). Use a defined scale:

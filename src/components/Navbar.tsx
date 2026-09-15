@@ -115,7 +115,7 @@ export default function Navbar() {
               </div>
               <div className="flex flex-col">
                 <span className="font-heading font-bold text-lg text-white tracking-tight flex items-center gap-1.5">
-                  LearnAdaptive
+                  LearnYouX
                   <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                     2.5 AI
                   </span>

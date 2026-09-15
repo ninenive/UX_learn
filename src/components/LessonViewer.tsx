@@ -342,7 +342,7 @@ export default function LessonViewer({
               <p className="text-xs text-slate-400 mt-2 max-w-sm mx-auto">
                 {finalScore >= 80
                   ? `Outstanding! You achieved ${finalScore}% on first-attempt checkpoints. Subsequent sequential modules are now unlocked!`
-                  : `You scored ${finalScore}%. LearnAdaptive requires an 80% passing threshold to unlock subsequent modules. Review the material and re-test.`}
+                  : `You scored ${finalScore}%. LearnYouX requires an 80% passing threshold to unlock subsequent modules. Review the material and re-test.`}
               </p>
             </div>
 

@@ -120,7 +120,7 @@ export default function HomePage() {
             Tracks, Sub-Groups & Adaptive Difficulty Tiers
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Whether you are on the <strong>Beginner</strong>, <strong>Intermediate</strong>, or <strong>Advanced</strong> track, LearnAdaptive filters modules tailored to your level while maintaining progressive unlock chains.
+            Whether you are on the <strong>Beginner</strong>, <strong>Intermediate</strong>, or <strong>Advanced</strong> track, LearnYouX filters modules tailored to your level while maintaining progressive unlock chains.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">

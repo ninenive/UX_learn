@@ -93,7 +93,7 @@ export default function OnboardingPage() {
           Select Your Experience Tier
         </h1>
         <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
-          LearnAdaptive dynamically tailors prerequisite paths and AI checkpoint micro-quizzes according to your selected competency baseline.
+          LearnYouX dynamically tailors prerequisite paths and AI checkpoint micro-quizzes according to your selected competency baseline.
         </p>
       </div>
 

@@ -1,4 +1,4 @@
-# LearnAdaptive Design & Style Guide Rules
+# LearnYouX Design & Style Guide Rules
 
 Follow these guidelines for all UI components, pages, and styling:
 

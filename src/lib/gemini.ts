@@ -24,7 +24,7 @@ export async function generateQuizFromContent(params: {
       });
 
       const prompt = `
-You are a psychometric curriculum designer creating checkpoints for an adaptive e-learning platform called LearnAdaptive.
+You are a psychometric curriculum designer creating checkpoints for an adaptive e-learning platform called LearnYouX.
 Analyze the provided study material and generate 3 to 5 interleaved checkpoint questions.
 Difficulty level: ${params.targetDifficulty || 'intermediate'}.
 Content Type: ${params.contentType}.
@@ -150,7 +150,7 @@ function generateDeterministicMockQuiz(
         `Manual override by an instructor only`
       ],
       correct_answer_index: 1,
-      explanation: 'Per the LearnAdaptive specification, learners must achieve an 80% or higher first-attempt score to unlock sequential modules.',
+      explanation: 'Per the LearnYouX specification, learners must achieve an 80% or higher first-attempt score to unlock sequential modules.',
     }
   ];
 }

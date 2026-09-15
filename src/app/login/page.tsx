@@ -171,7 +171,7 @@ export default function LoginPage() {
           <div className="w-12 h-12 rounded-xl bg-[#1F1F1F] border border-[#333333] mx-auto flex items-center justify-center text-[#F2F2F2]">
             <GraduationCap className="w-6 h-6 stroke-[1.75]" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#F2F2F2]">LearnAdaptive</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[#F2F2F2]">LearnYouX</h1>
         </div>
 
         {/* Tab Selector */}
