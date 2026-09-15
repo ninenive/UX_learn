@@ -121,9 +121,29 @@ export class LearnStore {
     };
   }
 
+  static logout(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.removeItem(STORAGE_KEYS.PROFILE);
+      window.dispatchEvent(new Event('learnadaptive_storage_updated'));
+    } catch (e) {
+      console.error('Logout error:', e);
+    }
+  }
+
+  static isLoggedIn(): boolean {
+    if (typeof window === 'undefined') return false;
+    const profile = this.get<Profile | null>(STORAGE_KEYS.PROFILE, null);
+    return Boolean(profile && profile.email);
+  }
+
   // Profile Methods
   static getProfile(): Profile {
     return this.get<Profile>(STORAGE_KEYS.PROFILE, DEFAULT_DEMO_USER);
+  }
+
+  static getActiveProfile(): Profile | null {
+    return this.get<Profile | null>(STORAGE_KEYS.PROFILE, null);
   }
 
   static updateProfile(partial: Partial<Profile>): Profile {

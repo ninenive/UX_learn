@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LearnStore } from '@/lib/store';
-import { Profile, ExperienceLevel } from '@/lib/types';
+import { createClient } from '@/lib/supabase/client';
+import { Profile, ExperienceLevel, ADMIN_EMAIL } from '@/lib/types';
 import { 
   Sparkles, 
   GraduationCap, 
@@ -14,7 +15,12 @@ import {
   Flame, 
   BookOpen,
   ChevronDown,
-  Layers
+  Layers,
+  LogOut,
+  LogIn,
+  User,
+  ShieldCheck,
+  UserCheck
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -23,6 +29,9 @@ export default function Navbar() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stats, setStats] = useState({ completed: 0, total: 6, avgScore: 0 });
   const [showLevelMenu, setShowLevelMenu] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   const refreshData = () => {
     const p = LearnStore.getProfile();
@@ -42,13 +51,43 @@ export default function Navbar() {
   useEffect(() => {
     refreshData();
     window.addEventListener('learnadaptive_storage_updated', refreshData);
-    return () => window.removeEventListener('learnadaptive_storage_updated', refreshData);
+    
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setShowProfileMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+
+    return () => {
+      window.removeEventListener('learnadaptive_storage_updated', refreshData);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, []);
 
   const handleLevelChange = (newLevel: ExperienceLevel) => {
     LearnStore.updateProfile({ experience_level: newLevel });
     setShowLevelMenu(false);
   };
+
+  const handleLogout = async () => {
+    setShowProfileMenu(false);
+    const supabase = createClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    LearnStore.logout();
+    router.push('/login');
+  };
+
+  const handleSwitchToAdmin = () => {
+    LearnStore.loginAsAdmin();
+    setShowProfileMenu(false);
+    refreshData();
+    router.push('/admin');
+  };
+
+  const isAdmin = LearnStore.isAdmin(profile);
 
   const getLevelBadgeColor = (lvl?: ExperienceLevel | null) => {
     switch (lvl) {
@@ -109,8 +148,8 @@ export default function Navbar() {
               >
                 <Sparkles className="w-4 h-4 text-cyan-400" />
                 <span>AI Ingestion Studio</span>
-                {LearnStore.isAdmin(profile) && (
-                  <span className="text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                {isAdmin && (
+                  <span className="text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
                     Admin
                   </span>
                 )}
@@ -118,7 +157,7 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Right Side: Level Picker, Stats & Profile */}
+          {/* Right Side: Level Picker, Stats & Profile Menu */}
           <div className="flex items-center space-x-3 sm:space-x-4">
             
             {/* Quick Level Switcher */}
@@ -173,21 +212,102 @@ export default function Navbar() {
               </div>
             </div>
 
-            {/* Profile Avatar */}
-            <Link
-              href="/onboarding"
-              className="flex items-center space-x-2 p-1 rounded-full hover:ring-2 hover:ring-indigo-500/40 transition"
-              title="Change settings / onboarding"
-            >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold border border-white/20 overflow-hidden">
-                {profile?.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  profile?.full_name?.charAt(0) || 'U'
-                )}
-              </div>
-            </Link>
+            {/* USER PROFILE DROPDOWN MENU */}
+            <div className="relative" ref={profileMenuRef}>
+              <button
+                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                className="flex items-center space-x-2 p-1 rounded-full hover:ring-2 hover:ring-indigo-500/50 transition focus:outline-none"
+                title="User Profile Menu"
+              >
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white text-xs font-bold border border-white/20 overflow-hidden shadow-md">
+                  {profile?.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    profile?.full_name?.charAt(0) || 'U'
+                  )}
+                </div>
+              </button>
+
+              {/* Dropdown Card */}
+              {showProfileMenu && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#111425] border border-white/15 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-200">
+                  
+                  {/* User Summary Header */}
+                  <div className="p-3 border-b border-white/10 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-white truncate max-w-[150px]">
+                        {profile?.full_name || 'Learner'}
+                      </span>
+                      {isAdmin ? (
+                        <span className="text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
+                          Admin
+                        </span>
+                      ) : (
+                        <span className="text-[9px] uppercase font-semibold px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
+                          Learner
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400 truncate font-mono">
+                      {profile?.email || 'learner@learnadaptive.dev'}
+                    </div>
+                  </div>
+
+                  {/* Navigation Links */}
+                  <div className="py-1.5 space-y-0.5">
+                    <Link
+                      href="/profile"
+                      onClick={() => setShowProfileMenu(false)}
+                      className="w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 flex items-center gap-2.5 transition"
+                    >
+                      <User className="w-4 h-4 text-indigo-400" />
+                      <span>My Profile & Stats</span>
+                    </Link>
+
+                    <Link
+                      href="/onboarding"
+                      onClick={() => setShowProfileMenu(false)}
+                      className="w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 flex items-center gap-2.5 transition"
+                    >
+                      <Settings className="w-4 h-4 text-cyan-400" />
+                      <span>Experience Baseline</span>
+                    </Link>
+
+                    {isAdmin ? (
+                      <Link
+                        href="/admin"
+                        onClick={() => setShowProfileMenu(false)}
+                        className="w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 flex items-center gap-2.5 transition"
+                      >
+                        <Sparkles className="w-4 h-4 text-cyan-400" />
+                        <span>AI Ingestion Studio</span>
+                      </Link>
+                    ) : (
+                      <button
+                        onClick={handleSwitchToAdmin}
+                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-cyan-300 hover:bg-cyan-950/40 flex items-center gap-2.5 transition"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                        <span>Switch to Admin</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Log Out Button */}
+                  <div className="pt-1.5 border-t border-white/10">
+                    <button
+                      onClick={handleLogout}
+                      className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:text-rose-200 hover:bg-rose-950/40 flex items-center gap-2.5 transition"
+                    >
+                      <LogOut className="w-4 h-4 text-rose-400" />
+                      <span>Log Out</span>
+                    </button>
+                  </div>
+
+                </div>
+              )}
+            </div>
 
           </div>
         </div>
