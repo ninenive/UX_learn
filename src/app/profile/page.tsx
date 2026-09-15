@@ -258,15 +258,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="pt-2 flex items-center justify-between">
-              <Link
-                href="/login"
-                className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
-              >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>Reset or Change Password</span>
-              </Link>
-
+            <div className="pt-2 flex items-center justify-end">
               <button
                 type="submit"
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition transform active:scale-95"

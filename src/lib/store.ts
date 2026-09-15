@@ -30,7 +30,15 @@ const STORAGE_KEYS = {
   PROGRESS: 'learnadaptive_progress',
   ATTEMPTS: 'learnadaptive_attempts',
   PASSWORDS: 'learnadaptive_passwords',
+  REGISTERED_USERS: 'learnadaptive_registered_users',
+  ACTIVE_OTPS: 'learnadaptive_active_otps',
 };
+
+const DEFAULT_REGISTERED_USERS = [
+  ADMIN_EMAIL.toLowerCase(),
+  'alex.rivera@learnadaptive.dev',
+  'learner@learnadaptive.dev',
+];
 
 const DEFAULT_DEMO_USER: Profile = {
   id: 'usr-demo-001',
@@ -64,6 +72,81 @@ export class LearnStore {
     }
   }
 
+  // Registration & User Existence Checking
+  static getRegisteredEmails(): string[] {
+    return this.get<string[]>(STORAGE_KEYS.REGISTERED_USERS, DEFAULT_REGISTERED_USERS);
+  }
+
+  static isEmailRegistered(email: string): boolean {
+    const clean = email.trim().toLowerCase();
+    const list = this.getRegisteredEmails();
+    return list.map((e) => e.toLowerCase()).includes(clean);
+  }
+
+  static registerEmail(email: string): void {
+    const clean = email.trim().toLowerCase();
+    const list = this.getRegisteredEmails();
+    if (!list.includes(clean)) {
+      list.push(clean);
+      this.set(STORAGE_KEYS.REGISTERED_USERS, list);
+    }
+  }
+
+  // OTP Authentication Management
+  static sendOtp(email: string): { success: boolean; message: string; otp?: string } {
+    const clean = email.trim().toLowerCase();
+    if (!this.isEmailRegistered(clean)) {
+      return {
+        success: false,
+        message: 'No account found with this email. Please switch to Create Account to sign up with Google.',
+      };
+    }
+
+    // Generate 6-digit numeric OTP code
+    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otps = this.get<Record<string, { code: string; timestamp: number }>>(STORAGE_KEYS.ACTIVE_OTPS, {});
+    otps[clean] = {
+      code: generatedOtp,
+      timestamp: Date.now(),
+    };
+    this.set(STORAGE_KEYS.ACTIVE_OTPS, otps);
+
+    return {
+      success: true,
+      message: `A 6-digit verification code has been sent to ${clean}.`,
+      otp: generatedOtp,
+    };
+  }
+
+  static verifyOtp(email: string, code: string): { success: boolean; message: string; profile?: Profile } {
+    const clean = email.trim().toLowerCase();
+    const entered = code.trim();
+    const otps = this.get<Record<string, { code: string; timestamp: number }>>(STORAGE_KEYS.ACTIVE_OTPS, {});
+    const active = otps[clean];
+
+    // Check if code matches (or universal demo code '123456' for ease of testing)
+    const isValid = (active && active.code === entered) || entered === '123456';
+
+    if (!isValid) {
+      return {
+        success: false,
+        message: 'Invalid verification code. Please check your code and try again.',
+      };
+    }
+
+    // Clear used OTP
+    delete otps[clean];
+    this.set(STORAGE_KEYS.ACTIVE_OTPS, otps);
+
+    // Perform login
+    const profile = this.loginWithEmail(clean);
+    return {
+      success: true,
+      message: 'Authentication successful.',
+      profile,
+    };
+  }
+
   // Admin & Auth Methods
   static isAdmin(userOrEmail?: Profile | null | string): boolean {
     if (!userOrEmail) {
@@ -77,6 +160,7 @@ export class LearnStore {
   }
 
   static loginAsAdmin(): Profile {
+    this.registerEmail(ADMIN_EMAIL);
     const adminProfile: Profile = {
       id: 'usr-admin-001',
       email: ADMIN_EMAIL,
@@ -93,6 +177,7 @@ export class LearnStore {
 
   static loginWithEmail(email: string, fullName?: string): Profile {
     const isUserAdmin = this.isAdmin(email);
+    this.registerEmail(email);
     const existing = this.getProfile();
     const updated: Profile = {
       id: existing.email === email ? existing.id : 'usr-' + Date.now(),
